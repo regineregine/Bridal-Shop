@@ -248,7 +248,7 @@ export default function Appointments() {
   return (
     <div className="container-atelier pb-10">
       <div className="grid gap-12 pt-10 md:pt-14 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           <h1 className="text-5xl md:text-7xl">Book an appointment</h1>
           <p className="mt-4 max-w-xl text-lg text-mute">A private appointment at the atelier. Requests are held while we review them, then confirmed by the team.</p>
           <TapeMeasure className="mt-10" steps={STEPS} current={step} onStep={setStep} />
@@ -348,9 +348,9 @@ export default function Appointments() {
                     ['People', form.guests, 3],
                     ['Notes', form.notes || 'None', 3],
                   ].map(([k, v, s]) => (
-                    <div key={k} className="grid grid-cols-[7rem_1fr_auto] gap-4 py-4 text-sm">
+                    <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] gap-3 py-4 text-sm sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-4">
                       <dt className="text-mute">{k}</dt>
-                      <dd>{v}</dd>
+                      <dd className="[overflow-wrap:anywhere]">{v}</dd>
                       <dd><button type="button" onClick={() => setStep(s)} className="link-underline text-xs">Change</button></dd>
                     </div>
                   ))}

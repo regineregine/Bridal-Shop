@@ -81,6 +81,7 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-wrap: break-word; /* long emails and order numbers wrap instead of widening the page */
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -101,6 +102,10 @@
   :focus-visible {
     outline: 2px solid var(--color-espresso);
     outline-offset: 3px;
+  }
+  /* Headings that receive focus only to announce a new step need no focus ring. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
   }
   img {
     color: transparent;

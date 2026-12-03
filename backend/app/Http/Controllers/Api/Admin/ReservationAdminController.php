@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Notifications\AppointmentStatusChanged;
+use App\Support\CustomerMail;
 use Illuminate\Http\Request;
 
 class ReservationAdminController extends Controller
@@ -27,7 +29,11 @@ class ReservationAdminController extends Controller
             'status' => 'sometimes|in:'.implode(',', Reservation::STATUSES),
             'admin_notes' => 'nullable|string|max:2000',
         ]);
+        $before = $reservation->status;
         $reservation->update($data);
+        if ($reservation->status !== $before && in_array($reservation->status, ['confirmed', 'cancelled'], true)) {
+            CustomerMail::send($reservation->email, new AppointmentStatusChanged($reservation));
+        }
 
         return $reservation->fresh()->load('products')->makeVisible('admin_notes');
     }

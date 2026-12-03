@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Notifications\AppointmentRequested;
+use App\Support\CustomerMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +116,8 @@ class ReservationController extends Controller
 
             return $reservation;
         });
+
+        CustomerMail::send($reservation->email, new AppointmentRequested($reservation));
 
         return response()->json($reservation->load('products'), 201);
     }

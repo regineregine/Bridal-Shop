@@ -98,6 +98,38 @@ In the `local` and `testing` environments only, the seeder creates a customer, `
 php artisan promise:make-admin someone@example.com
 ```
 
+### Starting everything in VS Code
+
+Open the `Bridal-Shop` folder in VS Code and open three PowerShell terminals (**Terminal → New Terminal**, then the **+** button). Leave each one running.
+
+**Terminal 1: MySQL 8.4.** This is the database this machine was set up with: its data lives in `%USERPROFILE%\mysql-promise`.
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" --defaults-file="$env:USERPROFILE\mysql-promise\my.ini" --console
+```
+
+Wait for `ready for connections`. If XAMPP is installed, don't start XAMPP's MySQL at the same time: it also uses port 3306.
+
+**Terminal 2: Laravel API** at http://localhost:8000:
+
+```powershell
+cd backend; php artisan serve
+```
+
+**Terminal 3: React site** at http://localhost:5173:
+
+```powershell
+cd frontend; npm run dev
+```
+
+Open http://localhost:5173. If port 5173 is busy, Vite picks the next one (5174…), and that works too: while `APP_ENV=local`, the API accepts any `localhost` port. Stop any server with **Ctrl+C**.
+
+**If the site says "We can't reach the atelier":**
+
+1. Check that Terminal 2 shows `Server running on [http://127.0.0.1:8000]`.
+2. Open http://localhost:8000/api/products in the browser; it should show JSON.
+3. After changing `backend/.env`, run `php artisan config:clear`.
+
 ## Checks
 
 | Command | Where | What it runs |
@@ -106,7 +138,7 @@ php artisan promise:make-admin someone@example.com
 | `npm run build` | `frontend/` | Production build into `frontend/dist` |
 | `php artisan test` | `backend/` | Feature tests on an in-memory SQLite database (never your MySQL data) |
 
-The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, and recommendations.
+The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, recommendations, and the customer emails (including that a mail outage never loses a booking).
 
 ## Environment variables
 
@@ -140,9 +172,54 @@ Never commit `.env` files. Both `.env.example` files hold placeholders only.
 3. Seed the catalogue once with `php artisan db:seed --force` on an empty database only. The seeder does not create the local admin in production: create a real account and run `php artisan promise:make-admin`.
 4. Use a persistent disk or S3-compatible storage for product photos (`PRODUCT_IMAGE_DISK`), and a real mailer (`MAIL_*`) for password-reset emails.
 
+## Email
+
+The site sends four emails:
+
+- password reset
+- appointment request received
+- appointment confirmed or cancelled by the atelier (sent when the admin changes the status)
+- order placed
+
+Locally, `MAIL_MAILER=log` writes them to `backend/storage/logs/laravel.log` instead of sending them. A failed send is logged and never blocks a booking or an order.
+
+To send real email, choose an SMTP provider and set these in the backend's environment:
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=…            # from the provider
+MAIL_PORT=587
+MAIL_USERNAME=…        # from the provider
+MAIL_PASSWORD=…        # an SMTP key or app password, never your account password
+MAIL_SCHEME=null       # leave null for port 587 (STARTTLS); use smtps for port 465
+MAIL_FROM_ADDRESS=…    # an address the provider has verified for you
+MAIL_FROM_NAME="Promise"
+```
+
+Free options:
+
+- **Brevo**: free plan with a daily sending limit; verify a sender address.
+- **Gmail**: requires 2-step verification and an *app password*; suitable for testing only.
+- **Resend**: free tier; needs a domain you control for production sending.
+
+**Credentials the owner must provide:** an account with one of these, an SMTP username and key, and a verified "from" address. After setting them, test with **Forgot your password?** on the live site.
+
 ## Payments
 
-Checkout does not collect card numbers. Orders are placed as **pay on confirmation**: the order is saved as pending and the atelier arranges payment with the customer, then marks the order paid in the admin. To take payment online, integrate a payment provider's hosted checkout (for example PayMongo or Stripe) and set the order to paid from the provider's webhook. Do not add card fields to this site.
+Checkout does not collect card numbers. Orders are placed as **pay on confirmation**: the order is saved as pending and the atelier arranges payment with the customer, then marks the order paid in the admin. Do not add card fields to this site.
+
+**Evaluation for online payment** (nothing has been activated):
+
+- **PayMongo** suits a Philippine atelier. It takes GCash, Maya, cards and online banking in PHP through a hosted *Checkout Session*, so card details never touch this site. Test mode is free and uses test keys; live mode needs business verification. Fees are per transaction, with no monthly fee.
+- **Stripe** is an option only if the business is registered in a country Stripe supports. It does not onboard Philippine businesses directly.
+
+How it would fit:
+
+1. **Create the checkout session.** At "Place order", the backend creates a Checkout Session for the order's server-side total and returns its URL; the customer pays on the provider's page.
+2. **Receive the webhook.** The provider calls a signed webhook (for example `POST /api/payments/webhook`). Verify the signature with the webhook secret, then set `payment_status=paid` on the order. Never trust the browser's redirect alone.
+3. **Keep the fallback.** "Pay on confirmation" stays available as a fallback.
+
+**Needed from the owner before building it:** a PayMongo account, the test secret key and test webhook secret (stored only in the backend's environment), and later the owner's approval to switch to live keys.
 
 ## More documentation
 

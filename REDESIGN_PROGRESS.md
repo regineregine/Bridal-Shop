@@ -110,12 +110,30 @@ The stock example test now checks `/up`, because the API has no web home page.
 - The Home collections grid had a tile covering the "Wedding gowns" caption, fixed.
 - A React warning about `fetchPriority` was fixed.
 
+## Session 2 (2026-12-04)
+
+Milestones, newest last. Resume from the first unchecked item.
+
+- [x] **Registration error fixed.** "We can't reach the atelier" was a CORS rejection: the API only allowed http://localhost:5173 and 4173, and Vite moves to 5174 when 5173 is taken. With `APP_ENV=local` the API now accepts any localhost / 127.0.0.1 port; production still uses `CORS_ALLOWED_ORIGINS` only. Vite is pinned to port 5173 in `vite.config.js`. Verified by registering from port 5180.
+- [x] **Failed background tasks reviewed.** The three tasks belonged to the previous session: the MySQL install (finished, exit 0), the MySQL server and `php artisan serve` (still running; reported as failed only because the session that started them ended). A stray Vite server on 5173 from that session was stopped. The browser-testing server now uses port 5180 (`.claude/launch.json`) so `npm run dev` keeps 5173.
+- [x] **Local config made consistent.** Missing keys appended to `backend/.env` (backup kept outside the repo). MySQL's X Protocol port now binds to 127.0.0.1 (`mysqlx-bind-address` in my.ini; applies on next MySQL start).
+- [x] **Second database server found.** XAMPP's MariaDB (`C:\xampp`) also listens on port 3306, on all interfaces, with a password-less root and Windows Firewall "Allow" rules on the Public profile. Laravel is unaffected (`DB_HOST=127.0.0.1` reaches MySQL 8.4), but tools that connect to `localhost` over IPv6 reach MariaDB instead. Stopping or securing it is the owner's decision.
+- [x] **Appointment flow tested end to end** at 390px: type, date, slot, pieces, details (with validation), review, send, slot shown full, cancel from account. Fixed: review step overflowed at 390px with a long email; step changes now move focus to the step heading and scroll it into view.
+- [x] **API smoke test**: 35 of 35 checks pass (catalogue, filters, search, complete the look, recommendations, favourites, looks, style profile, journey, orders, reservations, contact validation, forgot password, admin access and denial, logout).
+- [x] **Password recovery tested end to end** in the browser (request, emailed link to the frontend, new password, all sign-in tokens revoked).
+- [x] **Customer emails added**: appointment request received, appointment confirmed or cancelled by the atelier, order placed. Sent directly (no queue worker needed); a mail failure is logged and never blocks the booking or order. 4 new tests; suite at 25 passing.
+- [x] Responsive review: collections and filters at 768px, gown finder and admin dashboard at 1440px; earlier audit covered every public page at six widths.
+- [x] Local database user password rotated; data intact (49 products, 3 users, 1 order).
+- [x] Docs: email setup and credentials, payment evaluation, VS Code start commands.
+- [ ] Commit.
+- [ ] Deploy: Vercel preview (frontend), backend host + MySQL (needs owner approval for any paid service), live test.
+
 ## Known gaps and next steps
 
 1. **Deployment**: not done yet. The frontend is ready for a Vercel preview. The backend needs a PHP host with MySQL, which needs the owner's choice of host and approval of any cost (see README, *Deploying*).
 2. **Image rights**: confirm or replace every product photo before a public launch.
-3. **Email**: password reset emails go to the log locally. A production mailer must be set up. Appointment and order confirmation emails are not implemented.
-4. **Payments**: integrate a provider's hosted checkout and a webhook if online payment is wanted.
+3. **Email**: password reset, appointment and order emails are implemented and tested; locally they go to the log. Real sending needs SMTP credentials from the owner (README, *Email*).
+4. **Payments**: evaluated (README, *Payments*): PayMongo hosted checkout plus a signed webhook. Not built; needs the owner's PayMongo test keys, and approval before live keys.
 5. **Business details**: add the real address, hours, phone and social links to the footer and contact page once supplied.
-6. **Secret rotation**: the database password in the old `.env.example` is still in git history. If it was ever a real password, change it.
+6. **Secret rotation**: the local `promise` database user's password was rotated on 2026-12-04 (new random value, only in `backend/.env`). The old `Mysqlpass@` from git history belonged to an earlier MySQL setup: if any server still uses it, change it there.
 7. **Tests not yet written**: frontend unit or end-to-end tests (none existed before). An automated accessibility scan (axe or Lighthouse) is recommended on the deployed preview.

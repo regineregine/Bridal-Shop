@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Notifications\OrderPlaced;
+use App\Support\CustomerMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -141,6 +143,8 @@ class OrderController extends Controller
 
             return $order;
         });
+
+        CustomerMail::send($order->shipping_address['email'] ?? $user->email, new OrderPlaced($order));
 
         return response()->json($order->load('items.product'), 201);
     }

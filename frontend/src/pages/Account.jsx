@@ -286,7 +286,7 @@ export default function Account() {
     <div className="container-atelier pb-10">
       <header className="flex flex-col gap-4 border-b hairline pb-8 pt-10 md:flex-row md:items-end md:justify-between md:pt-14">
         <div>
-          <p className="tag-caption">Welcome back</p>
+          <p className="tag-caption">Welcome</p>
           <h1 className="mt-1 text-5xl md:text-7xl">{user?.name?.split(' ')[0]}</h1>
         </div>
         <button type="button" onClick={logout} className="btn btn-ghost btn-sm self-start md:self-auto"><Icon name="logout" size={17} /> Sign out</button>
