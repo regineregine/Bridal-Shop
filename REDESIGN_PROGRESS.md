@@ -149,7 +149,13 @@ Milestones, newest last. Resume from the first unchecked item.
   - The owner's root password was never shown: it was typed into `mysql_config_editor` and used through a saved login, which was removed after the transfer.
 - [x] **Old server (port 3306) kept**, untouched apart from its root account, which now has a random password (in `mysql-promise\old-server-3306-root-password.txt`, readable only by the owner's Windows account). The old password from git history works on no account on either server.
 - [x] **XAMPP's MariaDB checked**: no data of the owner's (only phpMyAdmin's settings and an empty `test` database) and no project uses it. Cake-Shop isn't installed, and its settings would reach MySQL on 127.0.0.1 anyway. MariaDB was shut down cleanly; it was later started again from the XAMPP Control Panel.
-- [ ] **Lock-down script** `mysql-promise\secure-local-databases.ps1` (approved by the owner, needs an administrator PowerShell; not run yet): binds the new MySQL and XAMPP's MariaDB to 127.0.0.1, and disables the 6 inbound "Allow" firewall rules for `mysqld.exe` and XAMPP's Apache.
+- [x] **Lock-down script** `mysql-promise\secure-local-databases.ps1` run by the owner (01:45; config backups in `mysql-promise\backups\config-20261204-014513`). Checked afterwards:
+  - the new MySQL (`MySQL84New`) listens on 127.0.0.1 only;
+  - no inbound "Allow" firewall rules for `mysqld.exe` or XAMPP's Apache are left;
+  - the firewall is on for every profile, and the Wi-Fi network is Public.
+- [ ] **Two restarts left for the owner.** Both are blocked from outside by the firewall in the meantime.
+  - XAMPP's MariaDB still listens on all interfaces: it was started at 01:33, before its `bind-address=127.0.0.1` was added. Fix: Stop, then Start, in the XAMPP Control Panel.
+  - The old MySQL 8.4.9 server (port 3306, started from a PowerShell window on 3 December) listens on 127.0.0.1, except for its X protocol port 33060, open on all IPv6 interfaces. Its `my.ini` already says 127.0.0.1, so a restart fixes it. Since the new server is verified, it can also simply be stopped: its data folder stays as it is.
 - [x] **Fixed: dates followed UTC instead of the atelier's day.** At 01:30 on 4 December in Manila the calendar offered 4 December (today), and order numbers carried the 3rd. "Today", the booking window, "upcoming" appointments, the wedding countdown and order-number dates now use `ATELIER_TIMEZONE` (default `Asia/Manila`); stored timestamps stay UTC. 4 new tests.
 - [x] **Browser test on the new database**:
   - register, sign out, sign in;
@@ -160,15 +166,38 @@ Milestones, newest last. Resume from the first unchecked item.
   - admin overview, products, customers and messages;
   - emails for order, request and confirmation written to the mail log.
 - [x] API smoke test on the new database: 35 of 35. Backend tests: 33 passing (101 assertions).
-- [x] **TiDB review**: the schema and queries use nothing TiDB lacks (no full-text, `SKIP LOCKED`, triggers or procedures); locking uses `SELECT … FOR UPDATE` (TiDB Cloud is pessimistic) plus the slot cache lock. The deciding test runs against the owner's cluster once it exists (a throwaway `promise_check` database there, dropped afterwards).
-- [ ] **Waiting on the owner** (steps in README, *Deploying*):
-  1. Create the free TiDB Cloud Starter cluster and put its host, user and password in `backend/.env.production`.
-  2. Then: the full check on TiDB, migrate and seed the real `promise` database.
-  3. Permission to push the branch, then to merge it into `main` (Vercel deploys `main` when a project is imported); then create both Vercel projects, deploy, and test the live site.
+- [x] **TiDB review**: the schema and queries use nothing TiDB lacks (no full-text, `SKIP LOCKED`, triggers or procedures); locking uses `SELECT … FOR UPDATE` (TiDB Cloud is pessimistic) plus the slot cache lock.
+
+### TiDB Cloud (2026-12-04)
+
+The owner created the cluster `promise`: Starter plan, AWS Singapore, TiDB v8.5.3.
+
+- [x] **TLS verified.** TLS 1.3, with the certificate checked against `certs/isrgrootx1.pem`; the owner's downloaded CA has the same fingerprint. Refused, as they should be:
+  - a wrong CA;
+  - the server's IP address instead of its name;
+  - a connection without TLS.
+- [x] **Two logins.**
+  - `.env.production` (goes to Vercel) now holds a restricted user, `<prefix>.promise_app`: `SELECT, INSERT, UPDATE, DELETE` on `promise` only. Checked: it cannot create, alter or drop tables, create databases or read `mysql.user`.
+  - The cluster's admin login moved to `.env.production.admin` (git-ignored, this computer only).
+  - New `backend/tools/production-artisan.ps1` runs migrations with the admin login, and refuses `migrate:fresh` and `db:wipe`.
+- [x] **Compatibility test** on a throwaway `promise_check` database, with the production copy of the API (`APP_ENV=production`) running as the restricted user:
+  - all 7 migrations and the catalogue seed;
+  - schema identical to local MySQL: 22 tables, 175 columns, 33 unique keys, 14 foreign keys. TiDB adds 6 plain indexes on foreign-key columns that MySQL covers with existing composite keys, and shows the `shipping_fee` default as `0` instead of `0.00`; both are harmless;
+  - production smoke test 46 of 46: CORS, register and sign in, shop, Bridal Studio, checkout with idempotency and server pricing, booking, photo upload into the database, password reset, contact, `promise:make-admin`, every admin page, sign out;
+  - race tests, run 3 times with two API servers on one database. 8 bookings for the same slot at once: exactly 1 accepted. 8 orders for the last piece in stock at once: exactly 1 accepted, stock ends at 0. No overbooked slot and no negative stock in the database;
+  - nothing written to `storage/` or `bootstrap/` (Vercel's disk is read-only).
+  - `promise_check` was then dropped and its grants removed.
+- [x] **Real `promise` database**: migrated (7 of 7) and seeded with the catalogue only: 49 pieces and 4 collections. 0 users, orders, appointments, messages and photos; no local customer data was copied.
+- [x] **CORS preview pattern** now uses `~` as its delimiter instead of `#`, so an `.env` import can't mistake the value for a comment.
+- [x] **Secret scan**: the real values (local, TiDB app and admin passwords, `APP_KEY`, the cluster's user prefix, the old server's root password) appear in none of the 375 files that would be pushed, nowhere in git history, and nowhere in `.claude/`. The only hit is the old password from the first commit, already public and used by nothing.
+- [ ] **Waiting on the owner**:
+  1. Check in the TiDB console that the spending limit is $0. It can't be read from here: Starter hides billing settings from SQL.
+  2. A TiDB user named `<prefix>.mariar_…` exists that this project did not create (probably made by the console's SQL editor or Chat2Query). Delete it in the console if it isn't yours.
+  3. Permission to push the branch, then to merge it into `main` (Vercel deploys `main` when a project is imported). Then: create both Vercel projects (none exist yet), deploy, and test the live site.
 
 ## Known gaps and next steps
 
-1. **Deployment**: not done yet. Site and API are ready for Vercel (free Hobby plan) with a free TiDB Cloud database; see the steps above and README, *Deploying*. Vercel's Hobby plan is for non-commercial use, so a shop taking real orders needs a paid plan: the owner's decision.
+1. **Deployment**: not done yet. The TiDB Cloud database is live and loaded with the catalogue; site and API are ready for Vercel (free Hobby plan); see the steps above and README, *Deploying*. Vercel's Hobby plan is for non-commercial use, so a shop taking real orders needs a paid plan: the owner's decision.
 2. **Image rights**: confirm or replace every product photo before a public launch.
 3. **Email**: password reset, appointment and order emails are implemented and tested; locally they go to the log. Real sending needs SMTP credentials from the owner (README, *Email*).
 4. **Payments**: evaluated (README, *Payments*): PayMongo hosted checkout plus a signed webhook. Not built; needs the owner's PayMongo test keys, and approval before live keys.

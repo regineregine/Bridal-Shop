@@ -155,7 +155,7 @@ Never commit `.env` files. Both `.env.example` files hold placeholders only.
 | --- | --- | --- |
 | `FRONTEND_URL` | Site address used in password-reset emails | `http://localhost:5173` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API | `http://localhost:5173,http://localhost:4173` |
-| `CORS_ALLOWED_ORIGIN_PATTERN` | Optional regex for preview URLs | empty |
+| `CORS_ALLOWED_ORIGIN_PATTERN` | Optional PHP regex for preview URLs, e.g. `~^https://promise-bridal-[a-z0-9-]+-team\.vercel\.app$~`. Use `~` as the delimiter: some `.env` importers read a value starting with `#` as a comment | empty |
 | `APPOINTMENT_SLOT_CAPACITY` | Appointments allowed per time slot | `1` |
 | `SHIPPING_FEE` | Flat delivery fee added to orders, in PHP | `0` |
 | `ATELIER_TIMEZONE` | The atelier's local time zone: decides "today", the booking window, "upcoming" and order-number dates. Stored timestamps stay in UTC | `Asia/Manila` |
@@ -184,27 +184,54 @@ Limits to know:
 ### 1. Database (TiDB Cloud)
 
 1. Sign up at https://tidbcloud.com and create a **Starter** cluster on AWS. Choose **Singapore (ap-southeast-1)** if it is offered: the API runs in Vercel's Singapore region (`"regions": ["sin1"]` in `backend/vercel.json`). If you pick another region, change `sin1` to the nearest Vercel region.
-2. In the cluster's **SQL Editor**, run `CREATE DATABASE promise;`
-3. Open **Connect**, generate a password, and copy the host, user (it starts with the cluster prefix, like `4AbCdEf.root`) and password into `backend/.env.production` (`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`). That file is git-ignored and already holds the other production settings and its own `APP_KEY`.
+2. Open **Connect**, generate a password, and put the host and the admin login (the user starts with the cluster prefix, like `4AbCdEf.root`) into `backend/.env.production.admin`:
+
+   ```
+   DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+   DB_PORT=4000
+   DB_USERNAME=4AbCdEf.root
+   DB_PASSWORD=...
+   MYSQL_ATTR_SSL_CA=certs/isrgrootx1.pem
+   ```
+
+   This file is git-ignored, stays on this computer and never goes to Vercel.
+3. In the cluster's **SQL Editor**, create the database and a restricted user for the API. It can read and write rows, but cannot create, change or drop tables:
+
+   ```sql
+   CREATE DATABASE promise;
+   CREATE USER '4AbCdEf.promise_app'@'%' IDENTIFIED BY '<a long random password>';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON promise.* TO '4AbCdEf.promise_app'@'%';
+   ```
+
+4. Put that user and its password in `backend/.env.production` (`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`). That file is git-ignored and already holds the other production settings and its own `APP_KEY`. It is the file Vercel gets.
+
+Two logins, so that a leaked Vercel setting can't delete or reshape the database.
+
+| File | Login | Used for |
+| --- | --- | --- |
+| `.env.production` | restricted `promise_app` | the live API on Vercel, `promise:make-admin` |
+| `.env.production.admin` | cluster admin (`root`) | migrations, from this computer only |
 
 ### 2. Tables and catalogue (from this computer, once)
 
+`tools/production-artisan.ps1` runs artisan with `.env.production` and the admin login from `.env.production.admin`. It passes the login through environment variables for that one command, then clears them. It refuses `migrate:fresh`, `migrate:reset`, `migrate:refresh` and `db:wipe`.
+
 ```powershell
-cd backend; php artisan migrate --env=production --force
+cd backend; .\tools\production-artisan.ps1 migrate --force
 ```
 
 ```powershell
-cd backend; php artisan db:seed --env=production --force
+cd backend; .\tools\production-artisan.ps1 db:seed --force
 ```
 
-`--env=production` makes Laravel read `.env.production`. Seed only an empty database. The seeder does not create the local sample accounts in production.
+Seed only an empty database: it loads the catalogue (49 pieces, 4 collections) and nothing else. The seeder does not create the local sample accounts in production, and no customer data from the local database is copied. If `php` is not on PATH, first set `$env:PHP` to the full path of `php.exe`.
 
 ### 3. The API on Vercel
 
 In Vercel: **Add New → Project**, import `Bridal-Shop`, and set:
 
 - Project name `promise-api`, root directory `backend`, framework preset **Other**.
-- **Environment Variables**: use **Import .env** and paste the whole of `backend/.env.production`.
+- **Environment Variables**: use **Import .env** and paste the whole of `backend/.env.production`. Never paste `.env.production.admin`.
 
 Deploy, then open `https://promise-api.vercel.app/api/products`: it should list the catalogue as JSON. If Vercel gives the project a different address, update `APP_URL` in the project's variables and redeploy.
 
@@ -228,7 +255,7 @@ Vercel deploys the repository's production branch (`main`) when a project is imp
   ```
 
 - Test: register, sign in, browse and filter, bag and checkout, book an appointment, account pages, admin.
-- Later migrations: run step 2's `migrate` command again (never `migrate:fresh`).
+- Later migrations: run step 2's `migrate` command again (never `migrate:fresh`). Check first with `.\tools\production-artisan.ps1 migrate:status`.
 
 ## Email
 
