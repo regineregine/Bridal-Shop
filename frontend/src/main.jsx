@@ -1,64 +1,43 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import './index.css';
 import App from './App';
-import { CartProvider } from './user/context/CartContext';
-import { AuthProvider } from './user/context/AuthContext';
-import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { FavoritesProvider } from './context/FavoritesContext';
+import { CompareProvider } from './context/CompareContext';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <CartProvider>
-        <App />
-        <Toaster
-          position="top-center"
-          containerStyle={{
-            top: 90,
-          }}
-          toastOptions={{
-            duration: 3000,
-            style: {
-              background: '#fff',
-              color: '#334155',
-              padding: '16px',
-              borderRadius: '12px',
-              boxShadow: '0 4px 20px rgba(165, 148, 139, 0.15)',
-              border: '1px solid #f3f4f6',
-            },
-            success: {
-              duration: 3000,
-              iconTheme: {
-                primary: '#ec4899',
-                secondary: '#fff',
-              },
-              style: {
-                background: '#fdf2f8',
-                color: '#831843',
-                border: '1px solid #f9a8d4',
-              },
-            },
-            error: {
-              duration: 4000,
-              iconTheme: {
-                primary: '#ef4444',
-                secondary: '#fff',
-              },
-              style: {
-                background: '#fef2f2',
-                color: '#991b1b',
-                border: '1px solid #fca5a5',
-              },
-            },
-            loading: {
-              iconTheme: {
-                primary: '#ec4899',
-                secondary: '#fff',
-              },
-            },
-          }}
-        />
-      </CartProvider>
-    </AuthProvider>
-  </StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <CartProvider>
+          <FavoritesProvider>
+            <CompareProvider>
+              <App />
+              <Toaster
+                position="bottom-center"
+                containerStyle={{ bottom: 88 }}
+                toastOptions={{
+                  duration: 3200,
+                  style: {
+                    background: '#292622',
+                    color: '#FAF7F2',
+                    borderRadius: '2px',
+                    padding: '12px 16px',
+                    fontSize: '14px',
+                    fontFamily: "'DM Sans', sans-serif",
+                  },
+                  success: { iconTheme: { primary: '#C5AD8B', secondary: '#292622' } },
+                  error: { iconTheme: { primary: '#e8a598', secondary: '#292622' }, duration: 4500 },
+                }}
+              />
+            </CompareProvider>
+          </FavoritesProvider>
+        </CartProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>,
 );

@@ -16,6 +16,19 @@ class OrderController extends Controller
     /** The only payment flow the shop supports: the atelier confirms the order and arranges payment. */
     public const PAYMENT_METHODS = ['pay_on_confirmation'];
 
+    /** What checkout offers: delivery fee and the supported payment flow. */
+    public function options()
+    {
+        return [
+            'shipping_fee' => (float) config('atelier.shipping_fee', 0),
+            'payment_methods' => [[
+                'key' => 'pay_on_confirmation',
+                'label' => 'Pay after the atelier confirms your order',
+                'description' => 'No card details are taken online. The atelier contacts you to arrange payment once your order is confirmed.',
+            ]],
+        ];
+    }
+
     public function index(Request $request)
     {
         return $request->user()->orders()->with('items.product')->latest()->get();

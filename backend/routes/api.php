@@ -32,6 +32,7 @@ Route::get('/products/facets', [ProductController::class, 'facets']);
 Route::get('/products/{id}', [ProductController::class, 'show'])->whereNumber('id');
 Route::get('/products/{id}/related', [ProductController::class, 'related'])->whereNumber('id');
 Route::get('/products/{id}/complete-the-look', [ProductController::class, 'completeTheLook'])->whereNumber('id');
+Route::get('/checkout/options', [OrderController::class, 'options']);
 Route::get('/collections', [CollectionController::class, 'index']);
 
 Route::get('/reservations/options', [ReservationController::class, 'options']);
