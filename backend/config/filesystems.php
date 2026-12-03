@@ -15,6 +15,10 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Disk for admin-uploaded product images. Use "s3" (any S3-compatible bucket) in production
+    // when the host's filesystem is ephemeral, so uploads survive redeploys.
+    'product_disk' => env('PRODUCT_IMAGE_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

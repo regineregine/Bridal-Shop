@@ -37,7 +37,19 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             ProductSeeder::class,
+            ProductAttributeSeeder::class,
             CollectionSeeder::class,
         ]);
+
+        // Local development only: an atelier admin account for testing the admin pages.
+        // Credentials: admin@promise.test / atelier-admin (never created outside local/testing).
+        if (app()->environment('local', 'testing')) {
+            User::factory()->create([
+                'name' => 'Atelier Admin',
+                'email' => 'admin@promise.test',
+                'password' => 'atelier-admin',
+                'role' => 'admin',
+            ]);
+        }
     }
 }
