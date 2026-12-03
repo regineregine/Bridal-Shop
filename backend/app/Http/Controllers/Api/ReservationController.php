@@ -7,7 +7,9 @@ use App\Models\Reservation;
 use App\Notifications\AppointmentRequested;
 use App\Support\CustomerMail;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -89,33 +91,40 @@ class ReservationController extends Controller
             }
         }
 
-        $reservation = DB::transaction(function () use ($data, $user, $lookId) {
-            $used = Reservation::where('appointment_date', $data['appointment_date'])
-                ->where('appointment_time', $data['appointment_time'])
-                ->whereIn('status', Reservation::ACTIVE_STATUSES)
-                ->lockForUpdate()->count();
+        // One booking per slot at a time. The row lock alone isn't enough on databases without gap
+        // locks (TiDB), so a short cache lock on the slot serialises concurrent requests first.
+        $slotLock = Cache::lock('appointment-slot:'.$data['appointment_date'].':'.$data['appointment_time'], 10);
+        try {
+            $reservation = $slotLock->block(5, fn () => DB::transaction(function () use ($data, $user, $lookId) {
+                $used = Reservation::where('appointment_date', $data['appointment_date'])
+                    ->where('appointment_time', $data['appointment_time'])
+                    ->whereIn('status', Reservation::ACTIVE_STATUSES)
+                    ->lockForUpdate()->count();
 
-            if ($used >= config('atelier.slot_capacity')) {
-                throw ValidationException::withMessages(['appointment_time' => 'That time was just taken. Choose another slot.']);
-            }
+                if ($used >= config('atelier.slot_capacity')) {
+                    throw ValidationException::withMessages(['appointment_time' => 'That time was just taken. Choose another slot.']);
+                }
 
-            $reservation = Reservation::create([
-                'user_id' => $user?->id,
-                'bridal_look_id' => $lookId,
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-                'appointment_date' => $data['appointment_date'],
-                'appointment_time' => $data['appointment_time'],
-                'type' => $data['type'],
-                'guests' => $data['guests'],
-                'notes' => $data['notes'] ?? null,
-                'status' => 'pending',
-            ]);
-            $reservation->products()->sync(array_unique($data['product_ids'] ?? []));
+                $reservation = Reservation::create([
+                    'user_id' => $user?->id,
+                    'bridal_look_id' => $lookId,
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'phone' => $data['phone'],
+                    'appointment_date' => $data['appointment_date'],
+                    'appointment_time' => $data['appointment_time'],
+                    'type' => $data['type'],
+                    'guests' => $data['guests'],
+                    'notes' => $data['notes'] ?? null,
+                    'status' => 'pending',
+                ]);
+                $reservation->products()->sync(array_unique($data['product_ids'] ?? []));
 
-            return $reservation;
-        });
+                return $reservation;
+            }));
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['appointment_time' => 'That time is being booked right now. Try again in a moment.']);
+        }
 
         CustomerMail::send($reservation->email, new AppointmentRequested($reservation));
 

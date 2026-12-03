@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\JourneyController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReservationController;
@@ -34,6 +35,7 @@ Route::get('/products/{id}/related', [ProductController::class, 'related'])->whe
 Route::get('/products/{id}/complete-the-look', [ProductController::class, 'completeTheLook'])->whereNumber('id');
 Route::get('/checkout/options', [OrderController::class, 'options']);
 Route::get('/collections', [CollectionController::class, 'index']);
+Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '[A-Za-z0-9-]+/[A-Za-z0-9.-]+');
 
 Route::get('/reservations/options', [ReservationController::class, 'options']);
 Route::get('/reservations/availability', [ReservationController::class, 'availability']);

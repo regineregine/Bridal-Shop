@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ImageStore;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -46,7 +47,7 @@ class User extends Authenticatable
         'remember_token',
     ];
 
-    protected $appends = ['is_admin'];
+    protected $appends = ['is_admin', 'profile_img_url'];
 
     protected function casts(): array
     {
@@ -56,6 +57,11 @@ class User extends Authenticatable
             'wedding_date' => 'date:Y-m-d',
             'date_of_birth' => 'date:Y-m-d',
         ];
+    }
+
+    public function getProfileImgUrlAttribute(): ?string
+    {
+        return ImageStore::url($this->profile_img);
     }
 
     public function getIsAdminAttribute(): bool

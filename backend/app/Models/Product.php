@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\ImageStore;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -53,7 +53,7 @@ class Product extends Model
             return $image;
         }
         if (str_contains($image, '/')) {
-            return Storage::disk(config('filesystems.product_disk', 'public'))->url($image);
+            return ImageStore::url($image);
         }
 
         return null;

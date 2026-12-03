@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import api, { API_ORIGIN, errorMessage, fieldErrors } from '../lib/api';
+import api, { errorMessage, fieldErrors } from '../lib/api';
 import useApi from '../lib/useApi';
 import { useAuth } from '../context/AuthContext';
 import { Input, PasswordInput, Select } from '../components/ui/Field';
@@ -176,7 +176,7 @@ function Details() {
       <h2 className="text-4xl">Account details</h2>
       <div className="mt-8 flex items-center gap-5">
         <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-champagne font-display text-3xl">
-          {user?.profile_img ? <img src={`${API_ORIGIN}/storage/${user.profile_img}`} alt="" className="h-full w-full object-cover" /> : user?.name?.[0]}
+          {user?.profile_img_url ? <img src={user.profile_img_url} alt="" className="h-full w-full object-cover" /> : user?.name?.[0]}
         </span>
         <label className="btn btn-outline btn-sm cursor-pointer">
           {user?.profile_img ? 'Change photo' : 'Add a photo'}

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Support\ImageStore;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProductAdminController extends Controller
 {
@@ -33,8 +33,8 @@ class ProductAdminController extends Controller
     public function update(Request $request, Product $product)
     {
         $data = $this->validated($request, false);
-        if (isset($data['image']) && $product->image && str_contains($product->image, '/')) {
-            Storage::disk(config('filesystems.product_disk', 'public'))->delete($product->image);
+        if (isset($data['image']) && $product->image !== $data['image']) {
+            ImageStore::delete($product->image);
         }
         $product->update($data);
 
@@ -49,9 +49,7 @@ class ProductAdminController extends Controller
 
             return response()->json(['archived' => true, 'message' => 'This piece has orders, so it was hidden from the shop instead of deleted.']);
         }
-        if ($product->image && str_contains($product->image, '/')) {
-            Storage::disk(config('filesystems.product_disk', 'public'))->delete($product->image);
-        }
+        ImageStore::delete($product->image);
         $product->delete();
 
         return response()->noContent();
@@ -83,7 +81,7 @@ class ProductAdminController extends Controller
             $data['sizes'] = $sizes ?: ['One Size'];
         }
         if ($request->hasFile('image_file')) {
-            $data['image'] = $request->file('image_file')->store('products', config('filesystems.product_disk', 'public'));
+            $data['image'] = ImageStore::put($request->file('image_file'), 'products');
         }
         unset($data['image_file']);
 

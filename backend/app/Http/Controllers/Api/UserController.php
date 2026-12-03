@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\ImageStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
@@ -27,10 +27,9 @@ class UserController extends Controller
         ]);
 
         if ($request->hasFile('profile_img')) {
-            if ($user->profile_img && Storage::disk('public')->exists($user->profile_img)) {
-                Storage::disk('public')->delete($user->profile_img);
-            }
-            $user->profile_img = $request->file('profile_img')->store('profile-uploads', 'public');
+            $old = $user->profile_img;
+            $user->profile_img = ImageStore::put($request->file('profile_img'), 'profile-uploads');
+            ImageStore::delete($old);
         }
 
         $user->name = $validated['name'];

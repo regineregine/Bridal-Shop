@@ -126,27 +126,30 @@ Milestones, newest last. Resume from the first unchecked item.
 - [x] Local database user password rotated; data intact (49 products, 3 users, 1 order).
 - [x] Docs: email setup and credentials, payment evaluation, VS Code start commands.
 - [x] Commit (`0e7a52f`, `d5a1ed2`); branch pushed to GitHub (not `main`).
-- [x] **Deployment prepared.** Owner chose Aiven free MySQL and the Vercel GitHub app.
-  - Plan: two Vercel projects (Hobby plan, team "gervzsss' projects") from `regineregine/Bridal-Shop`:
-    - `promise-bridal`: root `frontend`, needs `VITE_API_URL`.
-    - `promise-api`: root `backend`, runs Laravel through `vercel-php@0.7.4` (PHP 8.3), see `backend/vercel.json` and `backend/api/index.php`.
-  - The production settings template is `backend/.env.production` (git-ignored, with its own `APP_KEY`). The Aiven CA certificate goes in `backend/certs/aiven-ca.pem`.
-- [ ] **Waiting on the owner:**
-  1. Create the free Aiven MySQL service, fill the `DB_*` lines in `backend/.env.production`, and save the CA certificate.
-  2. Install the Vercel GitHub app on `regineregine/Bridal-Shop`.
-- [ ] Then:
-  1. Run migrations and seed the catalogue on Aiven (from this machine, `--env=production`).
-  2. Create both Vercel projects and set their environment variables.
-  3. Preview deploy, then test live: register, login, products, bag, checkout, appointments, persistence.
-  4. Promote to production with the owner's OK.
-- Known limit on Vercel: admin photo uploads need S3-compatible or Vercel Blob storage (the function's disk is read-only). Catalogue photos are served by the frontend, so they are unaffected.
+- [x] **Deployment prepared** (first plan: Aiven free MySQL + Vercel GitHub app). The owner has since created the Vercel Hobby account and connected GitHub; nothing has been imported yet.
+- [x] **Free database changed to TiDB Cloud Starter.** Aiven no longer creates free MySQL services (closed 6 November 2026, retired 21 December 2026). TiDB Cloud Starter is free with no card (5 GiB, 50 million request units a month per cluster), MySQL-compatible, and requires TLS. Its CA, Let's Encrypt ISRG Root X1, is committed as `backend/certs/isrgrootx1.pem` (fingerprint checked). The API is pinned to Vercel's Singapore region.
+- [x] **Backend made ready for Vercel's read-only disk.**
+  - Uploaded photos (admin product photos and customer profile photos) can now be kept in the database (`UPLOAD_DISK=database`, new `stored_images` table, served from `/api/media/...` with long-lived caching). Locally they still go to `storage/`. The account page now uses the photo URL the API returns. 4 new tests.
+  - Appointment slots also take a short cache lock, so two simultaneous bookings can't both take the last place on a database without gap locks (TiDB).
+  - `backend/api/index.php` points Laravel's caches at `/tmp`, and fixes a bug that would have broken every API call on Vercel: with the entry script in `/api`, Laravel treated `/api` as the base path and `/api/products` became `/products` (404).
+- [x] **Production check, run locally.**
+  - Copied only the files git would push and ran `composer install --no-dev`.
+  - Started the API with the production settings on a throwaway database. Migrations ran from empty and the catalogue seeded.
+  - 46 of 46 checks passed: production CORS (site and preview URLs allowed; localhost and look-alikes refused), no sample accounts, errors without stack traces, register, sign in, catalogue and filters, studio, order with server pricing and no duplicate on retry, appointment capacity, photo upload and display, password reset, contact, admin promotion and admin pages, admin product with photo, sign out.
+  - Nothing was written to `storage/` or `bootstrap/`.
+- [x] **Push exclusions.** A root `.gitignore` keeps out `.claude/`, every `.env` file except the examples, local databases and dumps, dependencies, builds, logs and OS files. A scan of all 372 files that would be pushed found none of the real keys or passwords.
+- [x] Checks: frontend lint clean, build passes; backend 29 tests, 92 assertions, all passing.
+- [ ] **Waiting on the owner** (steps in README, *Deploying*):
+  1. Permission to push the branch to GitHub, then to merge it into `main` (Vercel deploys `main` when a project is imported).
+  2. A TiDB Cloud Starter cluster: run `CREATE DATABASE promise;` in it, and put its host, user and password in `backend/.env.production`.
+  3. Then: migrate and seed TiDB from this computer, create both Vercel projects, deploy, and test the live site.
 
 ## Known gaps and next steps
 
-1. **Deployment**: not done yet. The frontend is ready for a Vercel preview. The backend needs a PHP host with MySQL, which needs the owner's choice of host and approval of any cost (see README, *Deploying*).
+1. **Deployment**: not done yet. Site and API are ready for Vercel (free Hobby plan) with a free TiDB Cloud database; see the steps above and README, *Deploying*. Vercel's Hobby plan is for non-commercial use, so a shop taking real orders needs a paid plan: the owner's decision.
 2. **Image rights**: confirm or replace every product photo before a public launch.
 3. **Email**: password reset, appointment and order emails are implemented and tested; locally they go to the log. Real sending needs SMTP credentials from the owner (README, *Email*).
 4. **Payments**: evaluated (README, *Payments*): PayMongo hosted checkout plus a signed webhook. Not built; needs the owner's PayMongo test keys, and approval before live keys.
 5. **Business details**: add the real address, hours, phone and social links to the footer and contact page once supplied.
-6. **Secret rotation**: the local `promise` database user's password was rotated on 2026-12-04 (new random value, only in `backend/.env`). The old `Mysqlpass@` from git history belonged to an earlier MySQL setup: if any server still uses it, change it there.
+6. **Secret rotation**: the local `promise` database user's password was rotated on 2026-12-04 (new random value, only in `backend/.env`). The old password that an earlier `.env.example` exposed is still in git history (history is not rewritten): if any server still uses it, change it there. The local MySQL 8.4 `root` account has no password; it only listens on 127.0.0.1, but setting one is recommended.
 7. **Tests not yet written**: frontend unit or end-to-end tests (none existed before). An automated accessibility scan (axe or Lighthouse) is recommended on the deployed preview.

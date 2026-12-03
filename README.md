@@ -138,7 +138,7 @@ Open http://localhost:5173. If port 5173 is busy, Vite picks the next one (5174�
 | `npm run build` | `frontend/` | Production build into `frontend/dist` |
 | `php artisan test` | `backend/` | Feature tests on an in-memory SQLite database (never your MySQL data) |
 
-The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, recommendations, and the customer emails (including that a mail outage never loses a booking).
+The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, recommendations, the customer emails (including that a mail outage never loses a booking), and photo uploads kept in the database.
 
 ## Environment variables
 
@@ -159,18 +159,76 @@ Never commit `.env` files. Both `.env.example` files hold placeholders only.
 | `CORS_ALLOWED_ORIGIN_PATTERN` | Optional regex for preview URLs | empty |
 | `APPOINTMENT_SLOT_CAPACITY` | Appointments allowed per time slot | `1` |
 | `SHIPPING_FEE` | Flat delivery fee added to orders, in PHP | `0` |
-| `PRODUCT_IMAGE_DISK` | Disk for admin photo uploads (`public`, `s3`, …) | `public` |
+| `UPLOAD_DISK` | Where uploaded photos (admin product photos, profile photos) are kept: `public` (storage folder), `database` (for Vercel, whose disk doesn't last) or `s3`. `PRODUCT_IMAGE_DISK` is the older name and still works | `public` |
 
 ## Deploying
 
-**Frontend on Vercel.** Import the repository, set the root directory to `frontend`, and add `VITE_API_URL`. `frontend/vercel.json` sets the Vite build, the single-page-app rewrites, caching and security headers. Try a preview deployment before promoting to production.
+Everything runs on free plans, with no card needed:
 
-**Backend.** Vercel does not run a Laravel and MySQL backend. Use a PHP host with a managed MySQL database (for example Laravel Cloud, Railway, Render with an external MySQL, or a VPS with Laravel Forge). On the host:
+| Part | Where | Notes |
+| --- | --- | --- |
+| Site | Vercel project `promise-bridal`, root directory `frontend` | Vite build; `frontend/vercel.json` sets rewrites, caching and security headers |
+| API | Vercel project `promise-api`, root directory `backend` | Laravel on the community PHP runtime `vercel-php@0.7.4` (PHP 8.3); see `backend/vercel.json` and `backend/api/index.php` |
+| Database | TiDB Cloud Starter (MySQL-compatible) | Free: 5 GiB and 50 million request units a month per cluster. TLS is required; the CA is `backend/certs/isrgrootx1.pem` |
 
-1. Set `APP_ENV=production`, `APP_DEBUG=false`, a new `APP_KEY`, the `DB_*` values, `FRONTEND_URL`, and `CORS_ALLOWED_ORIGINS` set to the Vercel address.
-2. Run `composer install --no-dev --optimize-autoloader`, then `php artisan migrate --force`, then `php artisan config:cache` and `php artisan route:cache`.
-3. Seed the catalogue once with `php artisan db:seed --force` on an empty database only. The seeder does not create the local admin in production: create a real account and run `php artisan promise:make-admin`.
-4. Use a persistent disk or S3-compatible storage for product photos (`PRODUCT_IMAGE_DISK`), and a real mailer (`MAIL_*`) for password-reset emails.
+Why these: Aiven's free MySQL can no longer be created (Aiven stopped new free MySQL services on 6 November 2026 and retires the rest on 21 December 2026). TiDB Cloud's free Starter tier speaks MySQL, so the Laravel code and migrations work unchanged.
+
+Limits to know:
+
+- **Commercial use.** Vercel's fair-use guidelines limit the Hobby plan to personal, non-commercial use. That is fine for a preview or a portfolio; a shop that takes real orders should move to a paid plan (Vercel Pro) first. That is the owner's decision.
+- **Database quota.** If the monthly free quota runs out, TiDB refuses new connections until the next month. Check usage in the TiDB console; a spending limit can be set there (paid).
+- **Cold starts.** The API sleeps when idle; the first request afterwards takes a second or two.
+- **Photos.** Vercel's disk is read-only, so `UPLOAD_DISK=database` keeps uploaded photos in the database (4 MB limit per photo). Catalogue photos are part of the site and are unaffected.
+- **Email** goes to Vercel's logs until SMTP details are added (see *Email*).
+
+### 1. Database (TiDB Cloud)
+
+1. Sign up at https://tidbcloud.com and create a **Starter** cluster on AWS. Choose **Singapore (ap-southeast-1)** if it is offered: the API runs in Vercel's Singapore region (`"regions": ["sin1"]` in `backend/vercel.json`). If you pick another region, change `sin1` to the nearest Vercel region.
+2. In the cluster's **SQL Editor**, run `CREATE DATABASE promise;`
+3. Open **Connect**, generate a password, and copy the host, user (it starts with the cluster prefix, like `4AbCdEf.root`) and password into `backend/.env.production` (`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`). That file is git-ignored and already holds the other production settings and its own `APP_KEY`.
+
+### 2. Tables and catalogue (from this computer, once)
+
+```powershell
+cd backend; php artisan migrate --env=production --force
+```
+
+```powershell
+cd backend; php artisan db:seed --env=production --force
+```
+
+`--env=production` makes Laravel read `.env.production`. Seed only an empty database. The seeder does not create the local sample accounts in production.
+
+### 3. The API on Vercel
+
+In Vercel: **Add New → Project**, import `Bridal-Shop`, and set:
+
+- Project name `promise-api`, root directory `backend`, framework preset **Other**.
+- **Environment Variables**: use **Import .env** and paste the whole of `backend/.env.production`.
+
+Deploy, then open `https://promise-api.vercel.app/api/products`: it should list the catalogue as JSON. If Vercel gives the project a different address, update `APP_URL` in the project's variables and redeploy.
+
+### 4. The site on Vercel
+
+Import the repository again:
+
+- Project name `promise-bridal`, root directory `frontend`, framework preset **Vite**.
+- Environment variable `VITE_API_URL=https://promise-api.vercel.app`.
+
+If the site's address isn't `https://promise-bridal.vercel.app`, put the real one in the API's `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`, and redeploy the API. Preview deployments of the site are allowed by `CORS_ALLOWED_ORIGIN_PATTERN`.
+
+Vercel deploys the repository's production branch (`main`) when a project is imported, so merge the redesign into `main` first. New Vercel projects protect preview deployments with Vercel Authentication; the production addresses stay public.
+
+### 5. After the first deploy
+
+- Create your own account on the live site, then make it an admin from this computer:
+
+  ```powershell
+  cd backend; php artisan promise:make-admin you@example.com --env=production
+  ```
+
+- Test: register, sign in, browse and filter, bag and checkout, book an appointment, account pages, admin.
+- Later migrations: run step 2's `migrate` command again (never `migrate:fresh`).
 
 ## Email
 
