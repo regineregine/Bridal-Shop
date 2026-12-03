@@ -125,8 +125,21 @@ Milestones, newest last. Resume from the first unchecked item.
 - [x] Responsive review: collections and filters at 768px, gown finder and admin dashboard at 1440px; earlier audit covered every public page at six widths.
 - [x] Local database user password rotated; data intact (49 products, 3 users, 1 order).
 - [x] Docs: email setup and credentials, payment evaluation, VS Code start commands.
-- [ ] Commit.
-- [ ] Deploy: Vercel preview (frontend), backend host + MySQL (needs owner approval for any paid service), live test.
+- [x] Commit (`0e7a52f`, `d5a1ed2`); branch pushed to GitHub (not `main`).
+- [x] **Deployment prepared.** Owner chose Aiven free MySQL and the Vercel GitHub app.
+  - Plan: two Vercel projects (Hobby plan, team "gervzsss' projects") from `regineregine/Bridal-Shop`:
+    - `promise-bridal`: root `frontend`, needs `VITE_API_URL`.
+    - `promise-api`: root `backend`, runs Laravel through `vercel-php@0.7.4` (PHP 8.3), see `backend/vercel.json` and `backend/api/index.php`.
+  - The production settings template is `backend/.env.production` (git-ignored, with its own `APP_KEY`). The Aiven CA certificate goes in `backend/certs/aiven-ca.pem`.
+- [ ] **Waiting on the owner:**
+  1. Create the free Aiven MySQL service, fill the `DB_*` lines in `backend/.env.production`, and save the CA certificate.
+  2. Install the Vercel GitHub app on `regineregine/Bridal-Shop`.
+- [ ] Then:
+  1. Run migrations and seed the catalogue on Aiven (from this machine, `--env=production`).
+  2. Create both Vercel projects and set their environment variables.
+  3. Preview deploy, then test live: register, login, products, bag, checkout, appointments, persistence.
+  4. Promote to production with the owner's OK.
+- Known limit on Vercel: admin photo uploads need S3-compatible or Vercel Blob storage (the function's disk is read-only). Catalogue photos are served by the frontend, so they are unaffected.
 
 ## Known gaps and next steps
 
