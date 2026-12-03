@@ -58,8 +58,9 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // MYSQL_ATTR_SSL_CA may be relative to the project (e.g. certs/aiven-ca.pem) so it works on any host.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                PDO::MYSQL_ATTR_SSL_CA => ($ca = env('MYSQL_ATTR_SSL_CA')) && ! preg_match('#^([a-zA-Z]:)?[\\\\/]#', $ca) ? base_path($ca) : $ca,
             ]) : [],
         ],
 
