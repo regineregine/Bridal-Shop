@@ -1,8 +1,6 @@
 # Applies to the whole repository; backend/ and frontend/ have their own, more specific lists.
 
-# Claude Code and editor settings for this machine
-.claude/
-CLAUDE.local.md
+# Editor settings for this machine
 .idea/
 .vscode/*
 !.vscode/extensions.json

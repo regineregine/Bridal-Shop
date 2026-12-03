@@ -115,7 +115,7 @@ The stock example test now checks `/up`, because the API has no web home page.
 Milestones, newest last. Resume from the first unchecked item.
 
 - [x] **Registration error fixed.** "We can't reach the atelier" was a CORS rejection: the API only allowed http://localhost:5173 and 4173, and Vite moves to 5174 when 5173 is taken. With `APP_ENV=local` the API now accepts any localhost / 127.0.0.1 port; production still uses `CORS_ALLOWED_ORIGINS` only. Vite is pinned to port 5173 in `vite.config.js`. Verified by registering from port 5180.
-- [x] **Failed background tasks reviewed.** The three tasks belonged to the previous session: the MySQL install (finished, exit 0), the MySQL server and `php artisan serve` (still running; reported as failed only because the session that started them ended). A stray Vite server on 5173 from that session was stopped. The browser-testing server now uses port 5180 (`.claude/launch.json`) so `npm run dev` keeps 5173.
+- [x] **Failed background tasks reviewed.** The three tasks belonged to the previous session: the MySQL install (finished, exit 0), the MySQL server and `php artisan serve` (still running; reported as failed only because the session that started them ended). A stray Vite server on 5173 from that session was stopped. The browser-testing server now uses port 5180 (local preview settings, not in the repository) so `npm run dev` keeps 5173.
 - [x] **Local config made consistent.** Missing keys appended to `backend/.env` (backup kept outside the repo). MySQL's X Protocol port now binds to 127.0.0.1 (`mysqlx-bind-address` in my.ini; applies on next MySQL start).
 - [x] **Second database server found.** XAMPP's MariaDB (`C:\xampp`) also listens on port 3306, on all interfaces, with a password-less root and Windows Firewall "Allow" rules on the Public profile. Laravel is unaffected (`DB_HOST=127.0.0.1` reaches MySQL 8.4), but tools that connect to `localhost` over IPv6 reach MariaDB instead. Stopping or securing it is the owner's decision.
 - [x] **Appointment flow tested end to end** at 390px: type, date, slot, pieces, details (with validation), review, send, slot shown full, cancel from account. Fixed: review step overflowed at 390px with a long email; step changes now move focus to the step heading and scroll it into view.
@@ -137,7 +137,7 @@ Milestones, newest last. Resume from the first unchecked item.
   - Started the API with the production settings on a throwaway database. Migrations ran from empty and the catalogue seeded.
   - 46 of 46 checks passed: production CORS (site and preview URLs allowed; localhost and look-alikes refused), no sample accounts, errors without stack traces, register, sign in, catalogue and filters, studio, order with server pricing and no duplicate on retry, appointment capacity, photo upload and display, password reset, contact, admin promotion and admin pages, admin product with photo, sign out.
   - Nothing was written to `storage/` or `bootstrap/`.
-- [x] **Push exclusions.** A root `.gitignore` keeps out `.claude/`, every `.env` file except the examples, local databases and dumps, dependencies, builds, logs and OS files. A scan of all 372 files that would be pushed found none of the real keys or passwords.
+- [x] **Push exclusions.** A root `.gitignore` keeps out local tool settings, every `.env` file except the examples, local databases and dumps, dependencies, builds, logs and OS files. A scan of all 372 files that would be pushed found none of the real keys or passwords.
 - [x] Checks: frontend lint clean, build passes; backend 29 tests, 92 assertions, all passing.
 ### Pre-push checks (2026-12-04, later)
 
@@ -189,7 +189,7 @@ The owner created the cluster `promise`: Starter plan, AWS Singapore, TiDB v8.5.
   - `promise_check` was then dropped and its grants removed.
 - [x] **Real `promise` database**: migrated (7 of 7) and seeded with the catalogue only: 49 pieces and 4 collections. 0 users, orders, appointments, messages and photos; no local customer data was copied.
 - [x] **CORS preview pattern** now uses `~` as its delimiter instead of `#`, so an `.env` import can't mistake the value for a comment.
-- [x] **Secret scan**: the real values (local, TiDB app and admin passwords, `APP_KEY`, the cluster's user prefix, the old server's root password) appear in none of the 375 files that would be pushed, nowhere in git history, and nowhere in `.claude/`. The only hit is the old password from the first commit, already public and used by nothing.
+- [x] **Secret scan**: the real values (local, TiDB app and admin passwords, `APP_KEY`, the cluster's user prefix, the old server's root password) appear in none of the 375 files that would be pushed, nowhere in git history, and nowhere in the local tool settings folder. The only hit is the old password from the first commit, already public and used by nothing.
 - [ ] **Waiting on the owner**:
   1. Check in the TiDB console that the spending limit is $0. It can't be read from here: Starter hides billing settings from SQL.
   2. A TiDB user named `<prefix>.mariar_…` exists that this project did not create (probably made by the console's SQL editor or Chat2Query). Delete it in the console if it isn't yours.
