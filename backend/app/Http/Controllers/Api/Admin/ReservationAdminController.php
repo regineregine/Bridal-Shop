@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Support\AtelierClock;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Notifications\AppointmentStatusChanged;
@@ -17,7 +18,7 @@ class ReservationAdminController extends Controller
             $q->where('status', $request->status);
         }
         if ($request->boolean('upcoming')) {
-            $q->whereDate('appointment_date', '>=', today());
+            $q->whereDate('appointment_date', '>=', AtelierClock::todayString());
         }
 
         return $q->limit(300)->get()->each->makeVisible('admin_notes');

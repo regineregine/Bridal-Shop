@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\AtelierClock;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -112,7 +113,7 @@ class OrderController extends Controller
             $shipping = (float) config('atelier.shipping_fee', 0);
 
             $order = Order::create([
-                'order_number' => 'PRM-'.now()->format('ymd').'-'.strtoupper(Str::random(5)),
+                'order_number' => 'PRM-'.AtelierClock::now()->format('ymd').'-'.strtoupper(Str::random(5)),
                 'user_id' => $user->id,
                 'status' => 'pending',
                 'subtotal' => $subtotal,

@@ -139,10 +139,32 @@ Milestones, newest last. Resume from the first unchecked item.
   - Nothing was written to `storage/` or `bootstrap/`.
 - [x] **Push exclusions.** A root `.gitignore` keeps out `.claude/`, every `.env` file except the examples, local databases and dumps, dependencies, builds, logs and OS files. A scan of all 372 files that would be pushed found none of the real keys or passwords.
 - [x] Checks: frontend lint clean, build passes; backend 29 tests, 92 assertions, all passing.
+### Pre-push checks (2026-12-04, later)
+
+- [x] **Backups** in `%USERPROFILE%\mysql-promise\backups\`: full dump of the old MySQL server, `promise_dev` dumps (01:28 and 01:40), and a copy of XAMPP's MariaDB data folder.
+- [x] **Database moved to the new MySQL 8.4.13 server** (Windows service `MySQL84New`, port 3307), installed by the owner.
+  - `promise_dev` imported from a fresh dump: 22 tables and 84 rows, with identical row counts and checksums. Columns (175), indexes (54), foreign keys (14) and table options are all identical.
+  - New database user `promise`: only `promise_dev`, only the rights the app and its migrations need, no server-wide rights. Its random password lives only in `backend/.env` (previous `.env` kept in `mysql-promise\env-backups`).
+  - Laravel connects on 3307; all 7 migrations recorded, nothing pending; new records land on 3307.
+  - The owner's root password was never shown: it was typed into `mysql_config_editor` and used through a saved login, which was removed after the transfer.
+- [x] **Old server (port 3306) kept**, untouched apart from its root account, which now has a random password (in `mysql-promise\old-server-3306-root-password.txt`, readable only by the owner's Windows account). The old password from git history works on no account on either server.
+- [x] **XAMPP's MariaDB checked**: no data of the owner's (only phpMyAdmin's settings and an empty `test` database) and no project uses it. Cake-Shop isn't installed, and its settings would reach MySQL on 127.0.0.1 anyway. MariaDB was shut down cleanly; it was later started again from the XAMPP Control Panel.
+- [ ] **Lock-down script** `mysql-promise\secure-local-databases.ps1` (approved by the owner, needs an administrator PowerShell; not run yet): binds the new MySQL and XAMPP's MariaDB to 127.0.0.1, and disables the 6 inbound "Allow" firewall rules for `mysqld.exe` and XAMPP's Apache.
+- [x] **Fixed: dates followed UTC instead of the atelier's day.** At 01:30 on 4 December in Manila the calendar offered 4 December (today), and order numbers carried the 3rd. "Today", the booking window, "upcoming" appointments, the wedding countdown and order-number dates now use `ATELIER_TIMEZONE` (default `Asia/Manila`); stored timestamps stay UTC. 4 new tests.
+- [x] **Browser test on the new database**:
+  - register, sign out, sign in;
+  - save a gown and build a look in Bridal Studio;
+  - bag and checkout: server price ₱58,000, stock 99 → 98;
+  - book an appointment with the saved look: slot then full;
+  - admin confirms it, and moves the order to "Being prepared" and "Paid";
+  - admin overview, products, customers and messages;
+  - emails for order, request and confirmation written to the mail log.
+- [x] API smoke test on the new database: 35 of 35. Backend tests: 33 passing (101 assertions).
+- [x] **TiDB review**: the schema and queries use nothing TiDB lacks (no full-text, `SKIP LOCKED`, triggers or procedures); locking uses `SELECT … FOR UPDATE` (TiDB Cloud is pessimistic) plus the slot cache lock. The deciding test runs against the owner's cluster once it exists (a throwaway `promise_check` database there, dropped afterwards).
 - [ ] **Waiting on the owner** (steps in README, *Deploying*):
-  1. Permission to push the branch to GitHub, then to merge it into `main` (Vercel deploys `main` when a project is imported).
-  2. A TiDB Cloud Starter cluster: run `CREATE DATABASE promise;` in it, and put its host, user and password in `backend/.env.production`.
-  3. Then: migrate and seed TiDB from this computer, create both Vercel projects, deploy, and test the live site.
+  1. Create the free TiDB Cloud Starter cluster and put its host, user and password in `backend/.env.production`.
+  2. Then: the full check on TiDB, migrate and seed the real `promise` database.
+  3. Permission to push the branch, then to merge it into `main` (Vercel deploys `main` when a project is imported); then create both Vercel projects, deploy, and test the live site.
 
 ## Known gaps and next steps
 
@@ -151,5 +173,5 @@ Milestones, newest last. Resume from the first unchecked item.
 3. **Email**: password reset, appointment and order emails are implemented and tested; locally they go to the log. Real sending needs SMTP credentials from the owner (README, *Email*).
 4. **Payments**: evaluated (README, *Payments*): PayMongo hosted checkout plus a signed webhook. Not built; needs the owner's PayMongo test keys, and approval before live keys.
 5. **Business details**: add the real address, hours, phone and social links to the footer and contact page once supplied.
-6. **Secret rotation**: the local `promise` database user's password was rotated on 2026-12-04 (new random value, only in `backend/.env`). The old password that an earlier `.env.example` exposed is still in git history (history is not rewritten): if any server still uses it, change it there. The local MySQL 8.4 `root` account has no password; it only listens on 127.0.0.1, but setting one is recommended.
+6. **Secret rotation**: done for this machine. The app now uses a new `promise` user on the new server with a fresh random password (only in `backend/.env`); the old server's root has a password; the password exposed in git history works on no account. History is not rewritten, so treat that old password as public forever.
 7. **Tests not yet written**: frontend unit or end-to-end tests (none existed before). An automated accessibility scan (axe or Lighthouse) is recommended on the deployed preview.

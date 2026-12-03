@@ -12,6 +12,10 @@ return [
     // Flat delivery fee in PHP. The original storefront charged no delivery fee.
     'shipping_fee' => (float) env('SHIPPING_FEE', 0),
 
+    // The atelier's local time zone: decides "today", the booking window and order-number dates.
+    // Stored timestamps stay in UTC.
+    'timezone' => env('ATELIER_TIMEZONE', 'Asia/Manila'),
+
     // Where password-reset links point to.
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 ];

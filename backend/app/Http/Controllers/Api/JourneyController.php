@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\AtelierClock;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
@@ -38,12 +39,13 @@ class JourneyController extends Controller
         $done = collect($milestones)->where('done', true)->count();
         $next = collect($milestones)->firstWhere('done', false);
 
-        $upcoming = $active->filter(fn ($r) => $r->appointment_date->isToday() || $r->appointment_date->isFuture())
+        $today = AtelierClock::todayString();
+        $upcoming = $active->filter(fn ($r) => $r->appointment_date->toDateString() >= $today)
             ->sortBy('appointment_date')->values()->take(3);
 
         return [
             'wedding_date' => $user->wedding_date?->toDateString(),
-            'days_to_go' => $user->wedding_date && $user->wedding_date->isFuture() ? (int) now()->startOfDay()->diffInDays($user->wedding_date) : null,
+            'days_to_go' => $this->daysToGo($user->wedding_date?->toDateString()),
             'milestones' => $milestones,
             'completed' => $done,
             'total' => count($milestones),
@@ -64,5 +66,17 @@ class JourneyController extends Controller
         }
 
         return $this->show($request);
+    }
+
+    /** Whole days from today in the atelier until the wedding; null once the day has passed. */
+    private function daysToGo(?string $weddingDate): ?int
+    {
+        if (! $weddingDate) {
+            return null;
+        }
+        $wedding = \Carbon\CarbonImmutable::parse($weddingDate, AtelierClock::timezone())->startOfDay();
+        $today = AtelierClock::today();
+
+        return $wedding->greaterThan($today) ? (int) $today->diffInDays($wedding) : null;
     }
 }

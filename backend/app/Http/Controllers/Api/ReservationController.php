@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Notifications\AppointmentRequested;
+use App\Support\AtelierClock;
 use App\Support\CustomerMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -18,7 +19,7 @@ class ReservationController extends Controller
     /** Booking rules shown to the customer (types, slots, window). */
     public function options()
     {
-        $today = CarbonImmutable::today();
+        $today = AtelierClock::today();
 
         return [
             'types' => Reservation::TYPES,
@@ -150,7 +151,7 @@ class ReservationController extends Controller
 
     private function window(): array
     {
-        $today = CarbonImmutable::today();
+        $today = AtelierClock::today();
 
         return [
             $today->addDays(config('atelier.booking_min_lead_days')),

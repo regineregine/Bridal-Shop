@@ -100,23 +100,21 @@ php artisan promise:make-admin someone@example.com
 
 ### Starting everything in VS Code
 
-Open the `Bridal-Shop` folder in VS Code and open three PowerShell terminals (**Terminal â†’ New Terminal**, then the **+** button). Leave each one running.
-
-**Terminal 1: MySQL 8.4.** This is the database this machine was set up with: its data lives in `%USERPROFILE%\mysql-promise`.
+**Database.** On this machine, MySQL 8.4 runs as the Windows service `MySQL84New` on port 3307 and starts with Windows, so there is nothing to start. `backend/.env` points at it (`DB_PORT=3307`, user `promise`, database `promise_dev`). To check it, open **Services** and look for `MySQL84New`, or run:
 
 ```powershell
-& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" --defaults-file="$env:USERPROFILE\mysql-promise\my.ini" --console
+Get-Service MySQL84New
 ```
 
-Wait for `ready for connections`. If XAMPP is installed, don't start XAMPP's MySQL at the same time: it also uses port 3306.
+Open the `Bridal-Shop` folder in VS Code and open two PowerShell terminals (**Terminal â†’ New Terminal**, then the **+** button). Leave each one running.
 
-**Terminal 2: Laravel API** at http://localhost:8000:
+**Terminal 1: Laravel API** at http://localhost:8000:
 
 ```powershell
 cd backend; php artisan serve
 ```
 
-**Terminal 3: React site** at http://localhost:5173:
+**Terminal 2: React site** at http://localhost:5173:
 
 ```powershell
 cd frontend; npm run dev
@@ -126,9 +124,10 @@ Open http://localhost:5173. If port 5173 is busy, Vite picks the next one (5174â
 
 **If the site says "We can't reach the atelier":**
 
-1. Check that Terminal 2 shows `Server running on [http://127.0.0.1:8000]`.
+1. Check that Terminal 1 shows `Server running on [http://127.0.0.1:8000]`.
 2. Open http://localhost:8000/api/products in the browser; it should show JSON.
 3. After changing `backend/.env`, run `php artisan config:clear`.
+4. Check the database service is running: `Get-Service MySQL84New` should say `Running`.
 
 ## Checks
 
@@ -138,7 +137,7 @@ Open http://localhost:5173. If port 5173 is busy, Vite picks the next one (5174â
 | `npm run build` | `frontend/` | Production build into `frontend/dist` |
 | `php artisan test` | `backend/` | Feature tests on an in-memory SQLite database (never your MySQL data) |
 
-The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, recommendations, the customer emails (including that a mail outage never loses a booking), and photo uploads kept in the database.
+The backend tests cover order pricing, stock, sizes, idempotency, cancelling and restocking, order privacy, appointment capacity and validation, look ownership, favourites, admin access, role escalation at registration, recommendations, the customer emails (including that a mail outage never loses a booking), photo uploads kept in the database, and that booking dates, order numbers and the wedding countdown follow the atelier's local day rather than UTC.
 
 ## Environment variables
 
@@ -159,6 +158,7 @@ Never commit `.env` files. Both `.env.example` files hold placeholders only.
 | `CORS_ALLOWED_ORIGIN_PATTERN` | Optional regex for preview URLs | empty |
 | `APPOINTMENT_SLOT_CAPACITY` | Appointments allowed per time slot | `1` |
 | `SHIPPING_FEE` | Flat delivery fee added to orders, in PHP | `0` |
+| `ATELIER_TIMEZONE` | The atelier's local time zone: decides "today", the booking window, "upcoming" and order-number dates. Stored timestamps stay in UTC | `Asia/Manila` |
 | `UPLOAD_DISK` | Where uploaded photos (admin product photos, profile photos) are kept: `public` (storage folder), `database` (for Vercel, whose disk doesn't last) or `s3`. `PRODUCT_IMAGE_DISK` is the older name and still works | `public` |
 
 ## Deploying

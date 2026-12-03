@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Support\AtelierClock;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Models\Order;
@@ -24,7 +25,7 @@ class DashboardController extends Controller
             ],
             'appointments' => [
                 'pending' => Reservation::where('status', 'pending')->count(),
-                'upcoming_confirmed' => Reservation::where('status', 'confirmed')->whereDate('appointment_date', '>=', today())->count(),
+                'upcoming_confirmed' => Reservation::where('status', 'confirmed')->whereDate('appointment_date', '>=', AtelierClock::todayString())->count(),
             ],
             'customers' => User::where('role', 'customer')->count(),
             'products' => [
@@ -35,7 +36,7 @@ class DashboardController extends Controller
             'messages_new' => ContactMessage::where('status', 'new')->count(),
             'recent_orders' => Order::with('user:id,name,email')->latest()->limit(6)->get(),
             'next_appointments' => Reservation::whereIn('status', Reservation::ACTIVE_STATUSES)
-                ->whereDate('appointment_date', '>=', today())
+                ->whereDate('appointment_date', '>=', AtelierClock::todayString())
                 ->orderBy('appointment_date')->limit(6)->get(),
             'low_stock_products' => Product::where('stock', '<=', 5)->orderBy('stock')->limit(8)->get(),
         ];
