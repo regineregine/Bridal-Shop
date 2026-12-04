@@ -15,6 +15,12 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Where uploaded photos (admin product photos, customer profile photos) are kept:
+    // "public" (storage/app/public), "database" (the stored_images table; for serverless hosts
+    // such as Vercel, whose disk doesn't last) or "s3" (an S3-compatible bucket).
+    // PRODUCT_IMAGE_DISK is the older name and still works.
+    'upload_disk' => env('UPLOAD_DISK', env('PRODUCT_IMAGE_DISK', 'public')),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

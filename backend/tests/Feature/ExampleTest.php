@@ -12,7 +12,7 @@ class ExampleTest extends TestCase
      */
     public function test_the_application_returns_a_successful_response(): void
     {
-        $response = $this->get('/');
+        $response = $this->get('/up'); // API-only backend: routes/web.php is empty, /up is the health check
 
         $response->assertStatus(200);
     }

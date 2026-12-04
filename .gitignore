@@ -1,0 +1,30 @@
+# Applies to the whole repository; backend/ and frontend/ have their own, more specific lists.
+
+# Editor settings for this machine
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Environment files hold passwords and keys: never commit them (the .env.example files are placeholders)
+.env
+.env.*
+!.env.example
+
+# Local databases and dumps
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+*.sql.gz
+dump*.sql
+
+# Dependencies, builds and logs
+node_modules/
+vendor/
+dist/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
